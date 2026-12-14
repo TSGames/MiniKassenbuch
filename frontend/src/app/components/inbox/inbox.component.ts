@@ -45,7 +45,7 @@ export class InboxComponent implements OnInit {
 
   ngOnInit(): void {
     this.reload();
-    this.bookingService.getBookings().subscribe(list => {
+    this.bookingService.getAllBookings().subscribe(list => {
       this.bookings.set([...list].reverse());
     });
   }

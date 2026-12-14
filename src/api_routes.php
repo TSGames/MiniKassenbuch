@@ -20,7 +20,9 @@ $authMiddleware = function ($request, $response, $next) {
 // Get all bookings
 $app->get('/api/bookings', function ($request, $response, $args) {
     $db = new DB();
-    $list = $db->getBookings();
+    $params = $request->getQueryParams();
+    // ?all=1 ignores the year/month filter (used for assigning inbox documents)
+    $list = $db->getBookings(empty($params['all']));
     return $response->withJson($list);
 })->add($authMiddleware);
 
