@@ -19,6 +19,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatRadioModule } from '@angular/material/radio';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { InboxService } from '../../services/inbox.service';
 
 @Component({
   selector: 'app-booking',
@@ -82,7 +83,8 @@ export class BookingComponent implements OnInit {
     private accountService: AccountService,
     public currencyService: CurrencyService,
     private cdr: ChangeDetectorRef,
-    private snackBar: MatSnackBar
+    private snackBar: MatSnackBar,
+    private inboxService: InboxService
   ) { }
 
   ngOnInit(): void {
@@ -214,7 +216,7 @@ export class BookingComponent implements OnInit {
     if (this.id && confirm('Dokument wirklich löschen?')) {
       // Remove from UI
       this.documents = this.documents.filter(d => d.id !== documentId);
-      // TODO: Implement API call to delete document
+      this.inboxService.delete(documentId).subscribe();
     }
   }
 

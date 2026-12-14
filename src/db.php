@@ -527,7 +527,7 @@ class DB{
 	public function deleteDocument($id): void{
 		$stmt = $this->db->prepare('DELETE FROM DOCUMENT WHERE id = :id');
 		$stmt->execute([":id"=>$id]);
-		unlink(self::$DOCUMENTS.$id*1);
+		@unlink(self::$DOCUMENTS.$id*1);
 	}
 	public function setBooking($post,$id=null){
 		if($id!=null){
@@ -574,6 +574,11 @@ class DB{
 		]);
 		return count($stmt->fetchAll()) > 0;
 	}
+	public function bookingExists($id): bool{
+		$stmt = $this->db->prepare('SELECT COUNT(*) FROM BOOKING WHERE id = :id');
+		$stmt->execute([':id'=>$id]);
+		return $stmt->fetchColumn() > 0;
+	}
 	public function getBooking($id){
 		$stmt = $this->db->prepare('SELECT b.*,
 		(SELECT id FROM BOOKING WHERE date < b.date AND account=b.account ORDER BY date DESC) as previousId,
@@ -615,7 +620,32 @@ class DB{
 	public function getDocument($id){
 		$stmt = $this->db->prepare('SELECT * FROM DOCUMENT WHERE id = :id');
 		$stmt->execute([":id"=>$id]);
-		return $stmt->fetchAll(PDO::FETCH_ASSOC)[0];
+		$rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+		return $rows[0] ?? null;
+	}
+	/**
+	 * Documents that are not yet assigned to a booking (the inbox).
+	 */
+	public function getInboxDocuments(): array{
+		$stmt = $this->db->prepare('SELECT * FROM DOCUMENT WHERE booking IS NULL OR booking = 0 ORDER BY id DESC');
+		$stmt->execute();
+		return $stmt->fetchAll(PDO::FETCH_ASSOC);
+	}
+	/**
+	 * Stores an uploaded file without a booking so it can be assigned later.
+	 */
+	public function addInboxDocument($file): void{
+		$stmt = $this->db->prepare('INSERT INTO DOCUMENT VALUES (NULL,NULL,:name)');
+		$stmt->execute([":name"=>$file->getClientFilename()]);
+		$id=$this->db->lastInsertId();
+		copy($file->file,self::$DOCUMENTS.$id);
+	}
+	/**
+	 * Assigns a document to a booking, or back to the inbox when $booking is null.
+	 */
+	public function assignDocument($id, $booking): void{
+		$stmt = $this->db->prepare('UPDATE DOCUMENT SET booking = :booking WHERE id = :id');
+		$stmt->execute([":id"=>$id,":booking"=>$booking]);
 	}
 	public function getDocuments($booking): array{
 		$stmt = $this->db->prepare('SELECT * FROM DOCUMENT WHERE booking = :booking');

@@ -1,0 +1,45 @@
+<div class="inbox-page">
+  <div class="page-header">
+    <h1>Ablage</h1>
+    <p class="subtitle">Belege hochladen und später einer Buchung zuordnen</p>
+  </div>
+
+  <mat-card class="upload-card">
+    <mat-card-content>
+      <input type="file" multiple accept="image/*,.pdf" class="file-input" #fileInput (change)="onFiles($event)">
+      <button mat-raised-button color="accent" type="button" [disabled]="uploading()" (click)="fileInput.click()">
+        <mat-icon>cloud_upload</mat-icon>
+        Dateien hochladen
+      </button>
+      @if (showShareHint) {
+        <span class="hint">Tipp: Die installierte App erscheint im Teilen-Menü des Smartphones.</span>
+      }
+    </mat-card-content>
+  </mat-card>
+
+  @if (documents().length === 0) {
+    <p class="empty">Die Ablage ist leer.</p>
+  }
+
+  @for (doc of documents(); track doc.id) {
+    <mat-card class="doc-card">
+      <mat-card-content class="doc-row">
+        <mat-icon>description</mat-icon>
+        <a class="doc-name" [href]="url(doc.id)" target="_blank" rel="noopener">{{ doc.filename }}</a>
+        <mat-form-field class="assign-field">
+          <mat-label>Buchung zuordnen</mat-label>
+          <mat-select (selectionChange)="assign(doc, $event.value)">
+            @for (booking of bookings(); track booking.id) {
+              <mat-option [value]="booking.id">
+                {{ bookingDate(booking) | date: 'dd.MM.yyyy' }} - {{ booking.label }} ({{ formatAmount(booking) }})
+              </mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <button mat-icon-button type="button" color="warn" aria-label="Löschen" (click)="remove(doc)">
+          <mat-icon>delete</mat-icon>
+        </button>
+      </mat-card-content>
+    </mat-card>
+  }
+</div>

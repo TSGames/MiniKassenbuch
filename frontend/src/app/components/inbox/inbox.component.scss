@@ -1,0 +1,48 @@
+.inbox-page {
+  padding: 1.5rem;
+  max-width: 1000px;
+  margin: 0 auto;
+  box-sizing: border-box;
+
+  @media (max-width: 600px) {
+    padding: 1rem;
+  }
+}
+
+.upload-card,
+.doc-card {
+  margin-bottom: 1rem;
+}
+
+.upload-card mat-card-content {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.file-input {
+  display: none;
+}
+
+.hint,
+.empty {
+  opacity: 0.7;
+}
+
+.doc-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.doc-name {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.assign-field {
+  flex: 1 1 280px;
+}

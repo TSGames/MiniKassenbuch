@@ -24,6 +24,7 @@ export const routes: Routes = [
       { path: 'delete/:id', component: DeleteComponent },
       { path: 'edit-category/:id', component: EditCategoryComponent },
       { path: 'delete-category/:id', component: DeleteCategoryComponent },
+      { path: 'inbox', loadComponent: () => import('./components/inbox/inbox.component').then(m => m.InboxComponent) },
       { path: 'import', component: ImportComponent },
       { path: 'import-done', component: ImportDoneComponent },
       { path: 'reports', component: ReportsComponent },

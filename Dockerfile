@@ -34,6 +34,8 @@ RUN apt-get update && apt-get install -y libzip-dev zip zlib1g zlib1g-dev libpng
 RUN docker-php-ext-configure gd
 RUN docker-php-ext-install zip
 RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+# allow photos of receipts (default is 2M)
+RUN printf "upload_max_filesize=32M\npost_max_size=64M\n" > "$PHP_INI_DIR/conf.d/uploads.ini"
 
 ENV APACHE_DOCUMENT_ROOT /var/www/html/public
 RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf

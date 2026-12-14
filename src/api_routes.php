@@ -233,6 +233,64 @@ $app->post('/api/bookings/{id}/documents', function ($request, $response, $args)
     return $response->withJson(['success' => true]);
 })->add($authMiddleware);
 
+// Documents without a booking (inbox)
+$app->get('/api/inbox', function ($request, $response, $args) {
+    $db = new DB();
+    return $response->withJson($db->getInboxDocuments());
+})->add($authMiddleware);
+
+// Upload documents into the inbox
+$app->post('/api/inbox', function ($request, $response, $args) {
+    if (@$_SESSION['readonly'] === true) {
+        return $response->withStatus(403)->withJson(['error' => 'Read only']);
+    }
+    $db = new DB();
+    $count = 0;
+    foreach ($request->getUploadedFiles() as $files) {
+        foreach (is_array($files) ? $files : [$files] as $file) {
+            if ($file->getError() === UPLOAD_ERR_OK && $file->file) {
+                $db->addInboxDocument($file);
+                $count++;
+            }
+        }
+    }
+    return $response->withJson(['success' => true, 'count' => $count]);
+})->add($authMiddleware);
+
+// Target of the PWA share sheet (multipart POST), redirects to the inbox
+$app->post('/api/inbox/share', function ($request, $response, $args) {
+    if (@$_SESSION['readonly'] !== true) {
+        $db = new DB();
+        foreach ($request->getUploadedFiles() as $files) {
+            foreach (is_array($files) ? $files : [$files] as $file) {
+                if ($file->getError() === UPLOAD_ERR_OK && $file->file) {
+                    $db->addInboxDocument($file);
+                }
+            }
+        }
+    }
+    return $response->withRedirect('/inbox', 303);
+})->add($authMiddleware);
+
+// Assign a document to a booking (booking = null moves it back to the inbox)
+$app->put('/api/documents/{id}', function ($request, $response, $args) {
+    if (@$_SESSION['readonly'] === true) {
+        return $response->withStatus(403)->withJson(['error' => 'Read only']);
+    }
+    $db = new DB();
+    $docId = intval($args['id']);
+    if ($docId <= 0 || !$db->getDocument($docId)) {
+        return $response->withStatus(404)->withJson(['error' => 'Document not found']);
+    }
+    $post = $request->getParsedBody();
+    $booking = isset($post['booking']) ? intval($post['booking']) : 0;
+    if ($booking > 0 && !$db->bookingExists($booking)) {
+        return $response->withStatus(404)->withJson(['error' => 'Booking not found']);
+    }
+    $db->assignDocument($docId, $booking > 0 ? $booking : null);
+    return $response->withJson(['success' => true]);
+})->add($authMiddleware);
+
 // Get document
 $app->get('/api/documents/{id}', function ($request, $response, $args) {
     $db = new DB();

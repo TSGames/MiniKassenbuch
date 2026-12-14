@@ -21,6 +21,10 @@
       <mat-icon>view_comfy</mat-icon>
       <span class="nav-label">Kategorien</span>
     </a>
+    <a mat-button [class.active]="isActive('/inbox')" (click)="navigateTo('/inbox')" [class.mobile-hide-label]="!isActive('/inbox')">
+      <mat-icon>inbox</mat-icon>
+      <span class="nav-label">Ablage</span>
+    </a>
     <a mat-button (click)="navigateTo('/import')" [class.mobile-hide-label]="!isActive('/import')">
       <mat-icon>cloud_upload</mat-icon>
       <span class="nav-label">Importieren</span>
