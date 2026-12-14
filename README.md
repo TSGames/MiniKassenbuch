@@ -103,6 +103,11 @@ resources:
 
 Weitere Konfigurationsoptionen finden Sie in der Datei `helm/values.yaml`.
 
+## Konfiguration
+| Umgebungsvariable | Standard | Beschreibung |
+|---|---|---|
+| `SESSION_LIFETIME_DAYS` | `30` | Gültigkeit der Anmeldung in Tagen (wichtig für die installierte PWA) |
+
 # Ziel
 Ziel soll es sein, eine offene, kostenfreie Plattform für die Verwaltung von Kassenbeständen oder Konten durchzuführen. Einfache Statistiken sollen bei der Auswertung helfen.
 
