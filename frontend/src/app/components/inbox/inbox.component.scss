@@ -30,19 +30,24 @@
   opacity: 0.7;
 }
 
-.doc-row {
+.doc-content {
+  display: block;
+}
+
+.doc-head {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 0.75rem;
 }
 
 .doc-name {
-  flex: 1 1 200px;
+  flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
 .assign-field {
-  flex: 1 1 280px;
+  display: block;
+  width: 100%;
+  margin-top: 0.5rem;
 }

@@ -23,9 +23,14 @@
 
   @for (doc of documents(); track doc.id) {
     <mat-card class="doc-card">
-      <mat-card-content class="doc-row">
-        <mat-icon>description</mat-icon>
-        <a class="doc-name" [href]="url(doc.id)" target="_blank" rel="noopener">{{ doc.filename }}</a>
+      <mat-card-content class="doc-content">
+        <div class="doc-head">
+          <mat-icon>description</mat-icon>
+          <a class="doc-name" [href]="url(doc.id)" target="_blank" rel="noopener">{{ doc.filename }}</a>
+          <button mat-icon-button type="button" color="warn" aria-label="Löschen" (click)="remove(doc)">
+            <mat-icon>delete</mat-icon>
+          </button>
+        </div>
         <mat-form-field class="assign-field">
           <mat-label>Buchung zuordnen</mat-label>
           <mat-select (selectionChange)="assign(doc, $event.value)">
@@ -36,9 +41,6 @@
             }
           </mat-select>
         </mat-form-field>
-        <button mat-icon-button type="button" color="warn" aria-label="Löschen" (click)="remove(doc)">
-          <mat-icon>delete</mat-icon>
-        </button>
       </mat-card-content>
     </mat-card>
   }
