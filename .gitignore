@@ -9,4 +9,5 @@ documents/*
 backups/*
 frontend/.angular
 frontend/node_modules
-frontend/distdata/sessions/
+frontend/dist
+data/sessions/
