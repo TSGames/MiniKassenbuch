@@ -36,7 +36,7 @@
           <mat-select (selectionChange)="assign(doc, $event.value)">
             @for (booking of bookings(); track booking.id) {
               <mat-option [value]="booking.id">
-                {{ bookingDate(booking) | date: 'dd.MM.yyyy' }} - {{ booking.label }} ({{ formatAmount(booking) }})
+                {{ booking.date }} - {{ booking.label }} ({{ formatAmount(booking) }})
               </mat-option>
             }
           </mat-select>

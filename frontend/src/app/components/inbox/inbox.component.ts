@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -12,7 +11,7 @@ import { InboxDocument, InboxService } from '../../services/inbox.service';
 interface BookingOption {
   id: number;
   label: string;
-  date: number | string;
+  date: string;
   amount: number;
   type: number;
 }
@@ -23,7 +22,6 @@ interface BookingOption {
   styleUrl: './inbox.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    DatePipe,
     MatCardModule,
     MatButtonModule,
     MatIconModule,
@@ -52,12 +50,6 @@ export class InboxComponent implements OnInit {
 
   protected url(id: number): string {
     return this.inboxService.url(id);
-  }
-
-  protected bookingDate(booking: BookingOption): Date | string {
-    return typeof booking.date === 'number' || /^\d+$/.test(String(booking.date))
-      ? new Date(Number(booking.date) * 1000)
-      : String(booking.date);
   }
 
   protected formatAmount(booking: BookingOption): string {
