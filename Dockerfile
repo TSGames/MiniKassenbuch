@@ -1,7 +1,7 @@
 # build composer dependencies
-FROM php:8.5-cli-bookworm as composer-builder
+FROM php:8.5-cli-alpine as composer-builder
 
-RUN apt-get update && apt-get install -y git zip
+RUN apk add --no-cache git zip unzip curl
 RUN curl -sS https://getcomposer.org/installer | php -- \
 --install-dir=/usr/bin --filename=composer
 
@@ -23,30 +23,31 @@ COPY frontend/proxy.conf.json ./
 COPY frontend/public ./public
 RUN npm run build
 
-# build the final release container
-FROM php:8.5-apache-bookworm
+# build the final release container (nginx + php-fpm on alpine)
+FROM php:8.5-fpm-alpine
 
 # fail the build if the base image does not provide the minimum PHP version
 RUN php -r 'exit(version_compare(PHP_VERSION, "8.5.12", ">=") ? 0 : 1);'
 
-RUN a2enmod rewrite
-RUN apt-get update && apt-get install -y libzip-dev zip zlib1g zlib1g-dev libpng-dev ghostscript
-RUN docker-php-ext-configure gd
-RUN docker-php-ext-install zip
+RUN apk add --no-cache nginx supervisor ghostscript libpng libzip \
+    && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS libpng-dev libzip-dev zlib-dev \
+    && docker-php-ext-configure gd \
+    && docker-php-ext-install gd zip \
+    && apk del .build-deps
 RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 # allow photos of receipts (default is 2M)
 RUN printf "upload_max_filesize=32M\npost_max_size=64M\n" > "$PHP_INI_DIR/conf.d/uploads.ini"
+# keep container env vars (e.g. SESSION_LIFETIME_DAYS) visible to php-fpm workers
+RUN printf "[www]\nclear_env = no\n" > /usr/local/etc/php-fpm.d/zz-env.conf
 
-ENV APACHE_DOCUMENT_ROOT /var/www/html/public
-RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf
-RUN sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf
+COPY docker/nginx.conf /etc/nginx/nginx.conf
+COPY docker/supervisord.conf /etc/supervisord.conf
 
 WORKDIR /var/www/html
 
 # Copy PHP backend code
 COPY src/ ./src/
 COPY public/index.php ./public/
-COPY public/.htaccess ./public/
 COPY public/logo.png ./public/
 COPY router.php ./
 
@@ -69,4 +70,5 @@ RUN mkdir -p data/documents && \
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 ENTRYPOINT ["docker-entrypoint.sh"]
-CMD ["apache2-foreground"]
+EXPOSE 80
+CMD ["supervisord", "-c", "/etc/supervisord.conf"]
