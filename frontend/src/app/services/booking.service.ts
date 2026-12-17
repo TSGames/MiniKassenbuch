@@ -14,8 +14,12 @@ export class BookingService {
     return this.http.get<any[]>(this.apiUrl);
   }
 
-  getAllBookings(): Observable<any[]> {
-    return this.http.get<any[]>(this.apiUrl, { params: { all: '1' } });
+  getAllBookings(year?: number): Observable<any[]> {
+    const params: Record<string, string> = { all: '1' };
+    if (year !== undefined) {
+      params['year'] = String(year);
+    }
+    return this.http.get<any[]>(this.apiUrl, { params });
   }
 
   getBooking(id: number): Observable<any> {

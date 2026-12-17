@@ -21,8 +21,10 @@ $authMiddleware = function ($request, $response, $next) {
 $app->get('/api/bookings', function ($request, $response, $args) {
     $db = new DB();
     $params = $request->getQueryParams();
-    // ?all=1 ignores the year/month filter (used for assigning inbox documents)
-    $list = $db->getBookings(empty($params['all']));
+    // ?all=1 ignores the session year/month filter (used for assigning inbox documents)
+    // ?year=YYYY additionally restricts the result to that calendar year
+    $year = isset($params['year']) && ctype_digit((string)$params['year']) ? (int)$params['year'] : null;
+    $list = $db->getBookings(empty($params['all']), $year);
     return $response->withJson($list);
 })->add($authMiddleware);
 

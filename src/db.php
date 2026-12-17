@@ -679,13 +679,13 @@ class DB{
 		$category["amount"] /= 100;
 		return $category;
 	}
-	public function getBookings($filter=true){
-		return $this->getBookingsForAccount($filter,$_SESSION["account"]);
+	public function getBookings($filter=true, $year=null){
+		return $this->getBookingsForAccount($filter,$_SESSION["account"],$year);
 	}
 	/**
 	 * @psalm-return array<int<0, max>, mixed>
 	 */
-	public function getBookingsForAccount($filter=true,$account): array{
+	public function getBookingsForAccount($filter=true,$account,$year=null): array{
 		$number=0;
 		$saldo=0;
 		$stmt = $this->db->prepare('SELECT B.*, (SELECT label FROM CATEGORY C WHERE C.id=(SELECT category FROM BOOKING_CATEGORY BC WHERE BC.booking=B.id)) as category, (SELECT COUNT(*) FROM DOCUMENT D WHERE B.id = D.booking) AS documents FROM BOOKING B WHERE account = :account ORDER BY date');
@@ -705,6 +705,8 @@ class DB{
 				$number=1;
 			}
 			$oldDate = $currentYear;
+			if($year !== null && $currentYear != $year)
+				continue;
 			if($filter){
 				$bookingYear = is_numeric($d["date"]) ? date("Y", $d["date"]) : substr($d["date"], 0, 4);
 				if(@$bookingYear != @$_SESSION["filter"]["year"])
