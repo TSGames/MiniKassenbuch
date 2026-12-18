@@ -130,11 +130,14 @@ Aktuell ist das System für kleinere Datenbestände ausgelegt. Performancetests 
 * Dark Mode mit Speicherung der Benutzereinstellung
 
 # Screenshots
-![](http://torsten-simon.de/pub/kassenbuch/list.JPG)
-![](http://torsten-simon.de/pub/kassenbuch/accounts.JPG)
-![](http://torsten-simon.de/pub/kassenbuch/booking.JPG)
-![](http://torsten-simon.de/pub/kassenbuch/stats.JPG)
-![](http://torsten-simon.de/pub/kassenbuch/categories.JPG)
+![](docs/screenshots/list.webp)
+![](docs/screenshots/accounts.webp)
+![](docs/screenshots/booking.webp)
+![](docs/screenshots/stats.webp)
+![](docs/screenshots/categories.webp)
+
+Die Screenshots entstehen mit Mock-Daten und lassen sich neu erzeugen: `node scripts/screenshots/screenshots.mjs`
+(siehe Kopfkommentar im Skript für die Voraussetzungen).
 
 # Frameworks
 Das Projekt nutzt u.a. folgende Frameworks oder Toolkits
