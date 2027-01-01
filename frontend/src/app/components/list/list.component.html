@@ -20,7 +20,31 @@
               </mat-option>
             </mat-select>
           </mat-form-field>
+
+          <mat-form-field>
+            <mat-label>Suche</mat-label>
+            <input matInput type="search" placeholder="Bezeichnung, Bemerkung, Betrag ..."
+              [value]="filterService.search()" (input)="filterService.search.set($any($event.target).value)">
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label>Filter</mat-label>
+            <mat-select multiple placeholder="Alle Buchungen"
+              [value]="filterService.flags()" (selectionChange)="filterService.flags.set($event.value)">
+              <mat-option value="noCategory">Ohne Kategorie</mat-option>
+              <mat-option value="noDocuments">Ohne Anhänge</mat-option>
+              <mat-option value="income">Einnahmen</mat-option>
+              <mat-option value="expense">Ausgaben</mat-option>
+            </mat-select>
+          </mat-form-field>
         </div>
+
+        @if (isFiltered) {
+          <div role="status">
+            {{filteredBookings.length}} von {{bookings.length}} Buchungen
+            <button mat-button type="button" (click)="resetSearch()">Zurücksetzen</button>
+          </div>
+        }
       </mat-card-content>
     </mat-card>
 
@@ -39,7 +63,9 @@
         </button>
       </div>
 
-      <mat-card *ngFor="let booking of bookings" class="booking-card" [ngClass]="'color-' + booking.color" (click)="editBooking(booking.id)">
+      <p *ngIf="!isLoading && bookings.length > 0 && filteredBookings.length === 0">Keine Treffer</p>
+
+      <mat-card *ngFor="let booking of filteredBookings" class="booking-card" [ngClass]="'color-' + booking.color" (click)="editBooking(booking.id)">
         <div class="booking-content">
           <div class="booking-left">
             <div class="booking-title-row">

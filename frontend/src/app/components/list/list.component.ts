@@ -11,6 +11,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
+import { MatInputModule } from '@angular/material/input';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { HeaderComponent } from '../header/header.component';
@@ -32,6 +33,7 @@ import { FormsModule } from '@angular/forms';
     MatIconModule,
     MatFormFieldModule,
     MatSelectModule,
+    MatInputModule,
     MatDividerModule,
     MatTooltipModule
   ],
@@ -75,6 +77,29 @@ export class ListComponent implements OnInit {
         this.cdr.markForCheck();
       }
     });
+  }
+
+  // All selected filters and the search text have to match
+  get filteredBookings(): any[] {
+    const term = this.filterService.search().trim().toLowerCase();
+    const flags = this.filterService.flags();
+    return this.bookings.filter(booking =>
+      (!flags.includes('noCategory') || !booking.category) &&
+      (!flags.includes('noDocuments') || !Number(booking.documents)) &&
+      (!flags.includes('income') || booking.type === 0) &&
+      (!flags.includes('expense') || booking.type === 1) &&
+      (!term || [booking.label, booking.notes, booking.category, booking.date, this.formatCurrency(booking.amount)]
+        .some(value => String(value ?? '').toLowerCase().includes(term)))
+    );
+  }
+
+  get isFiltered(): boolean {
+    return !!this.filterService.search().trim() || this.filterService.flags().length > 0;
+  }
+
+  resetSearch(): void {
+    this.filterService.search.set('');
+    this.filterService.flags.set([]);
   }
 
   deleteBooking(id: number): void {

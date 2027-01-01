@@ -8,6 +8,10 @@ export class FilterService {
   filterYear = signal<number>(new Date().getFullYear());
   filterMonth = signal<number>(0);
 
+  // List search, kept here so it survives editing a booking
+  search = signal('');
+  flags = signal<string[]>([]);
+
   private initialized = false;
 
   constructor(private http: HttpClient) {}
@@ -18,8 +22,9 @@ export class FilterService {
 
     this.http.get<any>('/api/filter').subscribe({
       next: (filter) => {
-        this.filterYear.set(filter.year);
-        this.filterMonth.set(filter.month);
+        // the session may deliver strings, the selects compare numbers
+        this.filterYear.set(Number(filter.year));
+        this.filterMonth.set(Number(filter.month));
       }
     });
   }
