@@ -124,9 +124,10 @@ class CSV{
 	 * @psalm-return array{headers: list{0?: null|string, ...<string>}, bookings: list<array{label: mixed, date: mixed, _date: string, amount: float|int<0, max>, _amount: string, type: 0|1, source: 1, notes: mixed, _invalid: bool, _duplicate: mixed, ...}>}
 	 */
 	public function parse($csv, $import = false): array{
-		$rows=str_getcsv($csv,"\n");
+		$separator = !empty($this->config->separator) ? $this->config->separator : ';';
+		$rows=str_getcsv($csv,"\n", '"', "\\");
 		$result=["headers" =>
-			isset($rows[0]) ? str_getcsv($rows[0],$this->config->seperator) : [],
+			isset($rows[0]) ? str_getcsv($rows[0], $separator, '"', "\\") : [],
 			"bookings" => []
 		];
 		$i = 0;
@@ -137,7 +138,7 @@ class CSV{
 			if ($row === null) {
 				continue;
 			}
-			$booking = $this->map($result["headers"], str_getcsv($row,$this->config->seperator));
+			$booking = $this->map($result["headers"], str_getcsv($row, $separator, '"', "\\"));
 			if($import && !$booking['_invalid'] && !$booking['_duplicate']) {
 				$this->db->setBooking($booking);
 			}

@@ -536,7 +536,8 @@ class DB{
 		$data = [];
 		$data["id"]=$id;
 		$data["label"]=$post["label"];
-		$data["date"]=strtotime($post["date"]);
+		// the CSV import already passes a timestamp
+		$data["date"]=is_int($post["date"]) ? $post["date"] : strtotime($post["date"]);
 		$data["amount"]=$post["amount"]*100;
 		$data["type"]=$post["type"];
 		$data["notes"]=$post["notes"];
