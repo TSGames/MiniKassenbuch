@@ -289,6 +289,14 @@ class DB{
 		return $tmpFile;
 	}
 
+	/**
+	 * Scales width/height down to fit the box, keeping the aspect ratio.
+	 * Smaller originals are not enlarged.
+	 */
+	private function fitInto(float $width, float $height, float $maxWidth, float $maxHeight): array {
+		$scale = min(1, $maxWidth / $width, $maxHeight / $height);
+		return [$width * $scale, $height * $scale];
+	}
 	public function getPDF($account, $filter = false, $accountLabel = ''): string|null{
 		$bookings = $this->getBookingsForAccount($filter, $account);
 		if(count($bookings) == 0)
@@ -346,14 +354,19 @@ class DB{
 				$docFilename = htmlspecialchars($doc['filename']);
 
 				if(in_array($fileExt, ['jpg', 'jpeg', 'png', 'gif'])) {
-					$mpdf->AddPage();
+					$mpdf->AddPage('P');
 					$mpdf->WriteHTML(
 						'<div style="background-color: #f0f0f0; padding: 8px 12px; margin-bottom: 5px; border-left: 4px solid #1976d2; font-size: 11pt;">' .
 						'<strong style="color: #1976d2;">Buchung #' . $bookingNum . '</strong> - ' . $docFilename .
 						'</div>'
 					);
 					if(file_exists($docPath)) {
-						$mpdf->Image($docPath, 10, 45, 140, 120);
+						$size = @getimagesize($docPath);
+						if($size) {
+							// pixels to mm at 96 dpi
+							[$w, $h] = $this->fitInto($size[0] * 25.4 / 96, $size[1] * 25.4 / 96, $mpdf->w - 20, $mpdf->h - 42);
+							$mpdf->Image($docPath, ($mpdf->w - $w) / 2, 32, $w, $h);
+						}
 					}
 				} elseif($fileExt === 'pdf') {
 					if(!file_exists($docPath)) continue;
@@ -379,14 +392,18 @@ class DB{
 					if($pageCount > 0) {
 						for($i = 1; $i <= $pageCount; $i++) {
 							$tpl = $mpdf->importPage($i);
-							$mpdf->AddPage();
+							$size = $mpdf->getTemplateSize($tpl);
+							$mpdf->AddPage($size['width'] > $size['height'] ? 'L' : 'P');
 							if($i === 1) {
 								$mpdf->WriteHTML($caption);
 							}
-							$mpdf->useTemplate($tpl, 0, $i === 1 ? 20 : 0);
+							// the first page leaves room for the caption
+							$top = $i === 1 ? 32 : 5;
+							[$w, $h] = $this->fitInto($size['width'], $size['height'], $mpdf->w - 10, $mpdf->h - $top - 5);
+							$mpdf->useTemplate($tpl, ($mpdf->w - $w) / 2, $top, $w, $h);
 						}
 					} else {
-						$mpdf->AddPage();
+						$mpdf->AddPage('P');
 						$mpdf->WriteHTML($caption . '<p style="color: red; font-size: 10pt;">PDF konnte nicht eingebettet werden.</p>');
 					}
 					if($tmpPath) @unlink($tmpPath);
