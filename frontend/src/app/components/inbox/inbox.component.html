@@ -38,6 +38,8 @@
               <mat-option [value]="booking.id">
                 {{ booking.date }} - {{ booking.label }} ({{ formatAmount(booking) }})
               </mat-option>
+            } @empty {
+              <mat-option disabled>Keine Buchungen in {{ filterService.filterYear() }}</mat-option>
             }
           </mat-select>
         </mat-form-field>

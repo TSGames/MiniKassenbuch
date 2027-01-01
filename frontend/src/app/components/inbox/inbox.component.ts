@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, OnInit, signal } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -6,6 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { BookingService } from '../../services/booking.service';
+import { FilterService } from '../../services/filter.service';
 import { InboxDocument, InboxService } from '../../services/inbox.service';
 
 interface BookingOption {
@@ -34,6 +35,7 @@ export class InboxComponent implements OnInit {
   private readonly inboxService = inject(InboxService);
   private readonly bookingService = inject(BookingService);
   private readonly snackBar = inject(MatSnackBar);
+  protected readonly filterService = inject(FilterService);
 
   protected readonly documents = signal<InboxDocument[]>([]);
   protected readonly bookings = signal<BookingOption[]>([]);
@@ -41,11 +43,18 @@ export class InboxComponent implements OnInit {
   // iOS Safari does not support the Web Share Target API
   protected readonly showShareHint = !/iPad|iPhone|iPod/.test(navigator.userAgent);
 
+  constructor() {
+    // Offer the bookings of the year selected in the header (all months)
+    effect(onCleanup => {
+      const subscription = this.bookingService
+        .getAllBookings(this.filterService.filterYear())
+        .subscribe(list => this.bookings.set([...list].reverse()));
+      onCleanup(() => subscription.unsubscribe());
+    });
+  }
+
   ngOnInit(): void {
     this.reload();
-    this.bookingService.getAllBookings(new Date().getFullYear()).subscribe(list => {
-      this.bookings.set([...list].reverse());
-    });
   }
 
   protected url(id: number): string {
