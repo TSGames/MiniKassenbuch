@@ -67,7 +67,6 @@ export class ImportComponent implements OnInit {
   isLoading = signal(false);
   error = signal<string | null>(null);
 
-  activeAccount = signal<any>(null);
   readonly = signal(false);
 
   readonly mappingFields = [
@@ -100,6 +99,11 @@ export class ImportComponent implements OnInit {
     private accountService: AccountService,
     public currencyService: CurrencyService
   ) {}
+
+  // Shared with the header, the import goes into this account
+  get activeAccount() {
+    return this.accountService.activeAccount;
+  }
 
   ngOnInit(): void {
     this.loadActiveAccount();
