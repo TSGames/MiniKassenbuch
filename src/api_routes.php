@@ -32,6 +32,7 @@ $app->get('/api/bookings', function ($request, $response, $args) {
 $app->get('/api/bookings/{id}', function ($request, $response, $args) {
     $db = new DB();
     $data = $db->getBooking($args['id']);
+    $data['documents'] = $db->getDocuments($args['id']);
     return $response->withJson($data);
 })->add($authMiddleware);
 
@@ -228,9 +229,11 @@ $app->post('/api/bookings/{id}/documents', function ($request, $response, $args)
     $files = $request->getUploadedFiles();
     $db = new DB();
     
-    foreach ($files as $file) {
-        if ($file->file) {
-            $db->addDocument($args['id'], $file);
+    foreach ($files as $entry) {
+        foreach (is_array($entry) ? $entry : [$entry] as $file) {
+            if ($file->getError() === UPLOAD_ERR_OK && $file->file) {
+                $db->addDocument($args['id'], $file);
+            }
         }
     }
     

@@ -134,9 +134,9 @@
             </div>
           </div>
 
-          <!-- Documents Section -->
-          <div class="form-section documents-section" *ngIf="id">
-            <label class="section-label">Dokumente</label>
+          <!-- Documents -->
+          <div class="form-section documents-section">
+            <label class="section-label">Belege</label>
 
             <div *ngIf="documents.length > 0" class="document-list">
               <div *ngFor="let document of documents" class="document-item">
@@ -153,12 +153,6 @@
                 </button>
               </div>
             </div>
-            <p *ngIf="documents.length === 0" class="no-documents">Keine Dokumente anhängt.</p>
-          </div>
-
-          <!-- File Upload -->
-          <div class="form-section">
-            <label class="section-label">Belege anhängen (optional)</label>
             <div class="file-input-wrapper">
               <input type="file"
                 name="documents"
@@ -169,7 +163,7 @@
                 class="file-input">
               <button mat-stroked-button type="button" (click)="fileInput.click()">
                 <mat-icon>attach_file</mat-icon>
-                Dateien auswählen
+                Beleg hinzufügen
               </button>
               <span *ngIf="uploadedFiles.length > 0" class="file-list">
                 {{uploadedFiles.length}} Datei(en): {{getUploadedFileNames()}}

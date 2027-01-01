@@ -224,7 +224,30 @@ export class BookingComponent implements OnInit {
     const files = event.target.files;
     if (files && files.length > 0) {
       this.uploadedFiles = Array.from(files);
+      // Existing bookings store the files right away, new ones on save
+      if (this.id) {
+        this.attachToBooking(this.id);
+        event.target.value = '';
+      }
     }
+  }
+
+  private attachToBooking(bookingId: number): void {
+    const formData = new FormData();
+    for (const file of this.uploadedFiles) {
+      formData.append('documents[]', file, file.name);
+    }
+    this.uploadedFiles = [];
+    this.bookingService.uploadDocuments(bookingId, formData).subscribe({
+      next: () => {
+        this.snackBar.open('Beleg gespeichert', 'OK', { duration: 3000 });
+        this.bookingService.getBooking(bookingId).subscribe(data => {
+          this.documents = data.documents || [];
+          this.cdr.markForCheck();
+        });
+      },
+      error: () => this.snackBar.open('Fehler beim Hochladen', 'OK', { duration: 4000 })
+    });
   }
 
   getUploadedFileNames(): string {
@@ -314,7 +337,7 @@ export class BookingComponent implements OnInit {
   private uploadFiles(bookingId: number): void {
     const formData = new FormData();
     for (const file of this.uploadedFiles) {
-      formData.append('documents', file, file.name);
+      formData.append('documents[]', file, file.name);
     }
 
     this.bookingService.uploadDocuments(bookingId, formData).subscribe({
