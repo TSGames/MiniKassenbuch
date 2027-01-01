@@ -70,12 +70,21 @@ export class ImportComponent implements OnInit {
   activeAccount = signal<any>(null);
   readonly = signal(false);
 
+  readonly mappingFields = [
+    { key: 'date', label: 'Datum', pattern: /^buchung$|buchungs(tag|datum)|datum|valuta|wertstellung/i },
+    { key: 'label', label: 'Bezeichnung', pattern: /auftraggeber|empfänger|zahlungs|begünstigt|beguenstigt|name/i },
+    { key: 'amount', label: 'Betrag', pattern: /^(betrag|umsatz)/i },
+    { key: 'notes', label: 'Bemerkung', pattern: /verwendungszweck/i }
+  ];
+
   // Computed properties
   ImportStep = ImportStep;
   displayedColumns = computed(() => {
     const cols = this.headers().length > 0 ? this.headers() : [];
     return ['status', ...cols];
   });
+
+  isMapped = computed(() => !!this.mappings()['date'] && !!this.mappings()['amount']);
 
   hasInvalidRows = computed(() =>
     this.previewData().some((row: any) => row._invalid || row._duplicate)
@@ -117,10 +126,8 @@ export class ImportComponent implements OnInit {
     this.error.set(null);
     const reader = new FileReader();
 
-    reader.onload = (e) => {
-      const content = e.target?.result as string;
-      this.csvContent.set(content);
-      this.currentStep.set(ImportStep.Config);
+    reader.onload = () => {
+      this.csvContent.set(this.decode(reader.result as ArrayBuffer));
       this.updatePreview();
     };
 
@@ -128,7 +135,40 @@ export class ImportComponent implements OnInit {
       this.error.set('Fehler beim Lesen der Datei');
     };
 
-    reader.readAsText(file);
+    reader.readAsArrayBuffer(file);
+    target.value = '';
+  }
+
+  // Many banks export ANSI instead of UTF-8
+  private decode(buffer: ArrayBuffer): string {
+    try {
+      return new TextDecoder('utf-8', { fatal: true }).decode(buffer);
+    } catch {
+      return new TextDecoder('windows-1252').decode(buffer);
+    }
+  }
+
+  setMapping(field: string, header: string): void {
+    this.mappings.update(mappings => ({ ...mappings, [field]: header }));
+    localStorage.setItem('mkb-import-mappings', JSON.stringify(this.mappings()));
+    this.updatePreview();
+  }
+
+  // Keeps still matching selections, else uses the last used or a guessed column
+  private suggestMappings(headers: string[]): boolean {
+    const stored = JSON.parse(localStorage.getItem('mkb-import-mappings') ?? '{}');
+    const current = this.mappings();
+    const next: Record<string, string> = {};
+    for (const field of this.mappingFields) {
+      const header = [current[field.key], stored[field.key]].find(h => headers.includes(h))
+        ?? headers.find(h => field.pattern.test(h));
+      if (header) {
+        next[field.key] = header;
+      }
+    }
+    const changed = JSON.stringify(next) !== JSON.stringify(current);
+    this.mappings.set(next);
+    return changed;
   }
 
   updatePreview(): void {
@@ -152,6 +192,9 @@ export class ImportComponent implements OnInit {
         this.headers.set(response.headers || []);
         this.currentStep.set(ImportStep.Preview);
         this.isLoading.set(false);
+        if (this.suggestMappings(this.headers())) {
+          this.updatePreview();
+        }
       },
       error: (err) => {
         this.error.set('Fehler beim Vorschau: ' + (err.error?.message || 'Unbekannter Fehler'));
@@ -203,11 +246,13 @@ export class ImportComponent implements OnInit {
   onSeparatorChange(event: Event): void {
     const value = (event.target as HTMLInputElement).value;
     this.csvSeparator.set(value);
+    this.updatePreview();
   }
 
   onAutoDetectChange(event: Event): void {
     const checked = (event.target as HTMLInputElement).checked;
     this.autoDetectCategory.set(checked);
+    this.updatePreview();
   }
 
   goBack(): void {
@@ -215,6 +260,7 @@ export class ImportComponent implements OnInit {
     this.csvContent.set(null);
     this.previewData.set([]);
     this.headers.set([]);
+    this.mappings.set({});
     this.error.set(null);
   }
 

@@ -39,56 +39,6 @@
       </mat-card-content>
     </mat-card>
 
-    <!-- Step 2: Configuration -->
-    <mat-card class="step-card" *ngIf="currentStep() === ImportStep.Config">
-      <mat-card-header>
-        <mat-card-title>
-          <mat-icon>settings</mat-icon>
-          Einstellungen anpassen
-        </mat-card-title>
-      </mat-card-header>
-      <mat-card-content>
-        <p class="step-description">
-          Passen Sie die CSV-Einstellungen an und erstellen Sie eine Vorschau.
-        </p>
-
-        <mat-form-field class="full-width">
-          <mat-label>Trennzeichen</mat-label>
-          <input matInput
-            [value]="csvSeparator()"
-            (input)="onSeparatorChange($event)"
-            name="separator"
-            placeholder="z.B. ',', ';', TAB">
-        </mat-form-field>
-
-        <div class="auto-detect-section">
-          <label class="auto-detect-label">
-            <input
-              type="checkbox"
-              [checked]="autoDetectCategory()"
-              (change)="onAutoDetectChange($event)"
-              class="auto-detect-checkbox"
-            >
-            <span>Kategorien automatisch erkennen</span>
-          </label>
-          <p class="auto-detect-hint">
-            Nutzt definierte Kategorie-Schlüsselwörter und Namensmuster, um Kategorien automatisch zuzuweisen
-          </p>
-        </div>
-
-        <div class="button-group">
-          <button mat-stroked-button (click)="goBack()">
-            <mat-icon>arrow_back</mat-icon>
-            Zurück
-          </button>
-          <button mat-raised-button color="primary" (click)="updatePreview()" [disabled]="isLoading()">
-            <mat-icon>preview</mat-icon>
-            Vorschau aktualisieren
-          </button>
-        </div>
-      </mat-card-content>
-    </mat-card>
-
     <!-- Step 3: Preview -->
     <mat-card class="step-card" *ngIf="currentStep() === ImportStep.Preview">
       <mat-card-header>
@@ -102,6 +52,37 @@
           Überprüfen Sie die importierten Daten in die Kasse:
           <strong>{{activeAccount()?.label}}</strong>
         </p>
+
+        <!-- Settings -->
+        <div class="mapping-grid">
+          @for (field of mappingFields; track field.key) {
+            <mat-form-field>
+              <mat-label>Spalte für {{field.label}}</mat-label>
+              <mat-select [value]="mappings()[field.key] ?? ''" (selectionChange)="setMapping(field.key, $event.value)">
+                <mat-option value="">(keine)</mat-option>
+                @for (header of headers(); track $index) {
+                  @if (header) {
+                    <mat-option [value]="header">{{header}}</mat-option>
+                  }
+                }
+              </mat-select>
+            </mat-form-field>
+          }
+          <mat-form-field>
+            <mat-label>Trennzeichen</mat-label>
+            <input matInput name="separator" maxlength="1" [value]="csvSeparator()" (change)="onSeparatorChange($event)">
+          </mat-form-field>
+        </div>
+
+        <label class="auto-detect-label">
+          <input type="checkbox" class="auto-detect-checkbox"
+            [checked]="autoDetectCategory()" (change)="onAutoDetectChange($event)">
+          <span>Kategorien automatisch erkennen</span>
+        </label>
+
+        @if (!isMapped()) {
+          <p class="step-description">Bitte mindestens die Spalten für Datum und Betrag wählen.</p>
+        }
 
         <!-- Summary -->
         <div class="summary-box">
@@ -122,7 +103,7 @@
         <!-- Warning for invalid rows -->
         <div *ngIf="hasInvalidRows()" class="warning-box">
           <mat-icon>warning</mat-icon>
-          <span>Es existieren {{previewData().length - validRowCount()}} fehlerhafte oder doppelte Zeilen</span>
+          <span>{{previewData().length - validRowCount()}} fehlerhafte oder doppelte Zeilen werden nicht importiert</span>
         </div>
 
         <!-- Preview Table -->
@@ -131,7 +112,10 @@
             <thead>
               <tr>
                 <th class="status-col">Status</th>
-                <th *ngFor="let header of headers()">{{header}}</th>
+                <th>Datum</th>
+                <th>Bezeichnung</th>
+                <th>Bemerkung</th>
+                <th>Betrag</th>
               </tr>
             </thead>
             <tbody>
@@ -144,9 +128,10 @@
                     {{getRowStatusIcon(getRowStatus(row))}}
                   </mat-icon>
                 </td>
-                <td *ngFor="let header of headers()" [ngClass]="{'invalid-cell': row._invalid}">
-                  {{row[header]}}
-                </td>
+                <td>{{row.date ? row._date : ''}}</td>
+                <td>{{row.label}}</td>
+                <td>{{row.notes}}</td>
+                <td>{{row._amount}}</td>
               </tr>
             </tbody>
           </table>
@@ -162,7 +147,7 @@
             mat-raised-button
             color="primary"
             (click)="confirmImport()"
-            [disabled]="hasInvalidRows() || isLoading()"
+            [disabled]="!isMapped() || validRowCount() === 0 || isLoading()"
           >
             <mat-icon>check</mat-icon>
             Vorschau bestätigen

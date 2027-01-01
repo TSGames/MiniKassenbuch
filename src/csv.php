@@ -97,15 +97,16 @@ class CSV{
 	public function map($headers, $post): array {
 		$data = [];
 		$data["label"]=$this->getData('label', $headers, $post);
-		$data["date"]=$this->convertDate($this->getData('date', $headers, $post));
+		$data["date"]=$this->convertDate((string)$this->getData('date', $headers, $post));
 		$data["_date"]=@date("d.m.Y",($data['date']));
-		$data["amount"]=$this->convertCurrencyValue($this->getData('amount', $headers, $post));
+		$amount = trim((string)$this->getData('amount', $headers, $post));
+		$data["amount"]=$this->convertCurrencyValue($amount);
 		$data["_amount"] = number_format($data['amount'], 2, ',', '.').' '.$this->currency;
 		$data["type"]=@$data["amount"] >= 0 ? 0 : 1;
 		$data["amount"] = abs($data["amount"]);
 		$data["source"]=1; // equals imported
 		$data["notes"]=$this->getData('notes', $headers, $post);
-		$data["_invalid"]=!$data["date"] || count($post) != count($headers);
+		$data["_invalid"]=!$data["date"] || $amount === '' || count($post) != count($headers);
 		$data["_duplicate"]=$this->db->hasBooking($data);
 
 		// Auto-detect category if enabled
@@ -119,6 +120,18 @@ class CSV{
 		return $data;
 	}
 	/**
+	 * Bank exports often start with some lines of meta data. The header is the
+	 * first row of the widest layout that occurs at least twice (header and data).
+	 */
+	private function skipPreamble(array $rows): array {
+		$counts = array_map(fn($row) => count($row), $rows);
+		$repeated = array_keys(array_filter(array_count_values($counts), fn($times) => $times > 1));
+		if(empty($repeated)) {
+			return $rows;
+		}
+		return array_slice($rows, (int)array_search(max($repeated), $counts));
+	}
+	/**
 	 * @return (mixed|null|string)[][]
 	 *
 	 * @psalm-return array{headers: list{0?: null|string, ...<string>}, bookings: list<array{label: mixed, date: mixed, _date: string, amount: float|int<0, max>, _amount: string, type: 0|1, source: 1, notes: mixed, _invalid: bool, _duplicate: mixed, ...}>}
@@ -126,19 +139,16 @@ class CSV{
 	public function parse($csv, $import = false): array{
 		$separator = !empty($this->config->separator) ? $this->config->separator : ';';
 		$rows=str_getcsv($csv,"\n", '"', "\\");
-		$result=["headers" =>
-			isset($rows[0]) ? str_getcsv($rows[0], $separator, '"', "\\") : [],
-			"bookings" => []
-		];
-		$i = 0;
-		foreach($rows as $row){
-			if($i++ == 0) {
-				continue;
+		$parsed = [];
+		foreach($rows as $row) {
+			if($row !== null && trim($row) !== '') {
+				$parsed[] = str_getcsv($row, $separator, '"', "\\");
 			}
-			if ($row === null) {
-				continue;
-			}
-			$booking = $this->map($result["headers"], str_getcsv($row, $separator, '"', "\\"));
+		}
+		$parsed = $this->skipPreamble($parsed);
+		$result=["headers" => $parsed[0] ?? [], "bookings" => []];
+		foreach(array_slice($parsed, 1) as $row){
+			$booking = $this->map($result["headers"], $row);
 			if($import && !$booking['_invalid'] && !$booking['_duplicate']) {
 				$this->db->setBooking($booking);
 			}

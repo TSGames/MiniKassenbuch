@@ -373,3 +373,21 @@ mat-form-field {
     }
   }
 }
+.mapping-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0 1rem;
+}
+
+// The light backgrounds would hide the white text of the dark mode
+:host-context(.dark-mode) {
+  .summary-box,
+  .warning-box,
+  .preview-table,
+  .preview-table thead,
+  .preview-table tr,
+  .preview-table th,
+  .preview-table td {
+    background: #1e1e1e;
+  }
+}
